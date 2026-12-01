@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Triagem Inteligente com IA</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .container {
+      background-color: #1e293b;
+      padding: 32px;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 600px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+    h1 { margin-top: 0; font-size: 1.6rem; color: #38bdf8; }
+    p.subtitulo { color: #94a3b8; margin-bottom: 20px; font-size: 0.95rem; }
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-size: 1rem;
+      resize: vertical;
+    }
+    textarea:focus { outline: 2px solid #38bdf8; border-color: transparent; }
+    button {
+      margin-top: 14px;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background-color: #38bdf8;
+      color: #0f172a;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    button:hover { background-color: #0ea5e9; }
+    button:disabled { background-color: #475569; color: #cbd5e1; cursor: not-allowed; }
+    .resultado {
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 10px;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      display: none;
+    }
+    .badges { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+    .cat { background-color: #1d4ed8; color: #eff6ff; }
+    .alta { background-color: #dc2626; color: #fef2f2; }
+    .media { background-color: #d97706; color: #fffbeb; }
+    .baixa { background-color: #16a34a; color: #f0fdf4; }
+    .campo { margin-bottom: 12px; line-height: 1.5; }
+    .campo strong { color: #38bdf8; display: block; margin-bottom: 4px; }
+    .erro {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background-color: #7f1d1d;
+      color: #fecaca;
+      display: none;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Triagem Inteligente com IA</h1>
+    <p class="subtitulo">Descreva o problema ou solicitação abaixo para classificação automática.</p>
+
+    <textarea id="textoDemanda" placeholder="Ex: Meu notebook não liga desde ontem e tenho apresentação às 14h..."></textarea>
+    <button id="btnAnalisar" onclick="enviarDemanda()">Analisar Demanda</button>
+
+    <div id="boxErro" class="erro"></div>
+
+    <div id="boxResultado" class="resultado">
+      <div class="badges">
+        <span id="resCategoria" class="badge cat"></span>
+        <span id="resPrioridade" class="badge"></span>
+      </div>
+      <div class="campo">
+        <strong>Resumo</strong>
+        <span id="resResumo"></span>
+      </div>
+      <div class="campo">
+        <strong>Ação Sugerida</strong>
+        <span id="resAcao"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function enviarDemanda() {
+      const texto = document.getElementById("textoDemanda").value.trim();
+      const btn = document.getElementById("btnAnalisar");
+      const boxErro = document.getElementById("boxErro");
+      const boxResultado = document.getElementById("boxResultado");
+
+      boxErro.style.display = "none";
+      boxResultado.style.display = "none";
+
+      if (!texto) {
+        boxErro.textContent = "Por favor, digite uma demanda antes de analisar.";
+        boxErro.style.display = "block";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Analisando com IA...";
+
+      try {
+        const resposta = await fetch("http://127.0.0.1:8000/analisar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ texto })
+        });
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+          throw new Error(dados.detail || "Erro ao processar a solicitação.");
+        }
+
+        document.getElementById("resCategoria").textContent = "Categoria: " + dados.categoria;
+
+        const badgePrioridade = document.getElementById("resPrioridade");
+        badgePrioridade.textContent = "Prioridade: " + dados.prioridade;
+        badgePrioridade.className = "badge";
+
+        const prio = dados.prioridade.toLowerCase();
+        if (prio.includes("alta")) badgePrioridade.classList.add("alta");
+        else if (prio.includes("média") || prio.includes("media")) badgePrioridade.classList.add("media");
+        else badgePrioridade.classList.add("baixa");
+
+        document.getElementById("resResumo").textContent = dados.resumo;
+        document.getElementById("resAcao").textContent = dados.acao_sugerida;
+        boxResultado.style.display = "block";
+      } catch (erro) {
+        boxErro.textContent = "Erro: " + erro.message;
+        boxErro.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analisar Demanda";
+      }
+    }
+  </script>
+</body>
+</html>

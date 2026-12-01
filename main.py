@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from google import genai
 
@@ -8,6 +9,16 @@ from google import genai
 load_dotenv()
 
 app = FastAPI(title="API de Triagem Inteligente com IA")
+
+# Libera o navegador (Front-end) para conversar com a API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 
