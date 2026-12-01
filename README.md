@@ -29,5 +29,4 @@ Sistema full-stack de triagem corporativa que recebe relatos de problemas em lin
 
 ### 1. Clone o repositório
 ```bash
-git clone [https://github.com/YedaGomes/triagem-ia.git](https://github.com/YedaGomes/triagem-ia.git)
-cd triagem-ia
+git clone https://github.com/YedaGomes/triagem-ia.git
